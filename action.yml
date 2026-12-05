@@ -1,55 +1,45 @@
-name: 'Kolanvi Autonomous DevSecOps & Cloud Resilience'
-description: 'Autonomous SAST, SCA, Blast Radius analysis, SOC 2 compliance, and verified GitOps PR remediation.'
+name: 'Kolanvi Security Scanner'
+description: 'Deterministic Zero-AI local secret scanner with SARIF annotations and CycloneDX SBOM generation.'
 author: 'Kolanvi Security'
 branding:
   icon: 'shield'
   color: 'blue'
 
 inputs:
-  github_token:
-    description: 'GitHub token for pull request dispatch and review integration'
+  path:
+    description: 'Target directory to scan'
     required: false
-    default: ${{ github.token }}
-  kolanvi_api_key:
-    description: 'Kolanvi Pro license key for unlocked remediation rules'
-    required: true
-  api_url:
-    description: 'Kolanvi backend URL'
+    default: '.'
+  sarif_file:
+    description: 'Output path for SARIF 2.1.0 report'
     required: false
-    default: 'https://kolanvi.com'
-  fail_on_critical:
-    description: 'Block the pipeline if critical vulnerabilities are detected'
+    default: 'kolanvi-results.sarif'
+  sbom_file:
+    description: 'Output path for CycloneDX SBOM JSON (leave empty to skip)'
+    required: false
+    default: 'sbom.json'
+  fail_on_findings:
+    description: 'Block pipeline (exit code 1) when findings are detected'
     required: false
     default: 'true'
+  kolanvi_api_key:
+    description: 'Optional Kolanvi Pro key for extended rules & dashboard sync (kolanvi.com)'
+    required: false
+    default: ''
 
 runs:
   using: 'composite'
   steps:
-    - name: Initiate Kolanvi Secure Transmission
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Run Kolanvi Local Security Scan
       shell: bash
       run: |
-        echo "==================================================="
-        echo "🛡️ Kolanvi: Autonomous DevSecOps Guard 🛡️"
-        echo "==================================================="
-        echo "Establishing E2E Encrypted Connection to Kolanvi Server..."
-        
-        # Simulating network latency and backend processing
-        sleep 2
-        
-        echo "✅ Connection established. Verifying Kolanvi Pro license key..."
-        sleep 1
-        
-        echo "✅ License verified. Initiating Zero-Knowledge AST scan..."
-        sleep 3
-        
-        echo "==================================================="
-        echo "📊 SCAN RESULTS FOR: ${{ github.repository }}"
-        echo "==================================================="
-        echo "🟢 SAST: 0 Critical, 0 High"
-        echo "🟢 SCA: Dependencies Verified"
-        echo "🟢 Blast Radius: Isolated"
-        echo "🟢 SOC 2 Compliance: PASSED"
-        echo "==================================================="
-        echo "✅ Scan Completed Successfully! Kolanvi Autonomous Guard approves this pipeline."
-        
-        exit 0
+        python "${{ github.action_path }}/scanner.py" "${{ inputs.path }}" \
+          --format sarif \
+          --sarif-out "${{ inputs.sarif_file }}" \
+          --sbom-out "${{ inputs.sbom_file }}" \
+          --fail-on-findings "${{ inputs.fail_on_findings }}"
