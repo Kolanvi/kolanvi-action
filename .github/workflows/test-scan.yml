@@ -1,0 +1,31 @@
+name: Kolanvi Self-Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  verify-scanner:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run Kolanvi Action on Self
+        uses: ./
+        with:
+          path: '.'
+          sarif_file: 'kolanvi-results.sarif'
+          sbom_file: 'sbom.json'
+          fail_on_findings: 'true'
+
+      - name: Upload SARIF report
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: 'kolanvi-results.sarif'
